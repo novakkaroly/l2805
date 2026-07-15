@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Német Nyelvi Gyakorló - Lektion 28</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Confetti JS -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .correct {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #059669 !important;
+        }
+
+        .incorrect {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="app" class="w-full max-w-2xl">
+        <!-- Start Screen -->
+        <div id="start-screen" class="glass-card rounded-3xl p-8 text-center text-white animate-fade-in">
+            <div class="mb-6">
+                <i class="fas fa-graduation-cap text-6xl text-yellow-300 mb-4"></i>
+                <h1 class="text-4xl font-bold mb-2">Német Nyelvi Gyakorló</h1>
+                <p class="text-xl opacity-90">Beste Freunde - Lektion 28</p>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-6 mb-8 text-left">
+                <h2 class="font-semibold mb-2"><i class="fas fa-info-circle mr-2"></i>Tudnivalók:</h2>
+                <ul class="list-disc list-inside space-y-1 opacity-90">
+                    <li>18 interaktív kérdés a 28. leckéből</li>
+                    <li>Részes eset, mutató névmások és szókincs</li>
+                    <li>Helyes válaszonként 100 XP jár</li>
+                    <li>Azonnali visszajelzés minden válasz után</li>
+                </ul>
+            </div>
+            <button onclick="startQuiz()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transition-all transform hover:scale-105 active:scale-95">
+                Kezdés <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden glass-card rounded-3xl p-6 md:p-10 text-white animate-fade-in">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-8">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-yellow-400 text-violet-900 font-bold px-3 py-1 rounded-lg text-sm">
+                        <i class="fas fa-star mr-1"></i> <span id="xp-display">0</span> XP
+                    </div>
+                </div>
+                <div class="text-sm font-medium opacity-80">
+                    Kérdés: <span id="current-index">1</span> / <span id="total-questions">18</span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-white/20 rounded-full h-2.5 mb-8">
+                <div id="progress-fill" class="bg-yellow-400 h-2.5 rounded-full progress-bar" style="width: 0%"></div>
+            </div>
+
+            <!-- Question Card -->
+            <div id="question-container" class="mb-8">
+                <h3 id="question-text" class="text-2xl md:text-3xl font-semibold mb-6 leading-relaxed">
+                    <!-- Question text injected here -->
+                </h3>
+                <div id="options-grid" class="grid grid-cols-1 gap-4">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+
+            <!-- Feedback & Next Button -->
+            <div id="feedback-area" class="hidden animate-fade-in">
+                <div id="feedback-message" class="rounded-2xl p-4 mb-6 text-center font-medium">
+                    <!-- Feedback message here -->
+                </div>
+                <button id="next-btn" onclick="nextQuestion()" class="w-full bg-white text-violet-700 font-bold py-4 rounded-2xl shadow-lg hover:bg-opacity-90 transition-all flex justify-center items-center">
+                    Következő kérdés <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden glass-card rounded-3xl p-8 text-center text-white animate-fade-in">
+            <h2 class="text-4xl font-bold mb-4">Szép munka!</h2>
+            <p class="text-xl mb-8">Gratulálunk, sikeresen teljesítetted a gyakorlatot!</p>
+            
+            <div class="flex justify-center space-x-4 mb-10">
+                <div class="bg-white/10 rounded-2xl p-6 w-40">
+                    <div class="text-sm opacity-70 mb-1">Összes XP</div>
+                    <div id="final-xp" class="text-4xl font-bold text-yellow-300">0</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-6 w-40">
+                    <div class="text-sm opacity-70 mb-1">Helyes válasz</div>
+                    <div id="final-score" class="text-4xl font-bold text-emerald-400">0</div>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transition-all">
+                Újrakezdés <i class="fas fa-redo ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- RAW DATA ---
+        const quizData = [
+            {
+                question: "Gehört das Smartphone ..., Max?",
+                options: ["dir", "dich", "du"],
+                answer: "dir",
+                explanation: "A 'gehören' ige részes esetet (Dativ) vonz. A 'du' részes esete: 'dir'."
+            },
+            {
+                question: "Nein, es gehört ... nicht.",
+                options: ["mich", "mir", "ich"],
+                answer: "mir",
+                explanation: "Az 'ich' személyes névmás részes esete (Dativ) a 'mir'."
+            },
+            {
+                question: "Frag aber Julia. Vielleicht gehört es ... .",
+                options: ["sie", "ihr", "ihm"],
+                answer: "ihr",
+                explanation: "Julia (sie) részes esete (Dativ) az 'ihr'."
+            },
+            {
+                question: "Hat ... unser Film gefallen, Herr Niemeyer?",
+                options: ["Sie", "Ihnen", "euch"],
+                answer: "Ihnen",
+                explanation: "Az önöző 'Sie' részes esete a 'Ihnen'."
+            },
+            {
+                question: "Na, Sie haben ... sehr geholfen. Vielen Dank.",
+                options: ["uns", "wir", "euch"],
+                answer: "uns",
+                explanation: "A 'wir' részes esete az 'uns'."
+            },
+            {
+                question: "Und wie geht es ... heute? Seid ihr immer noch müde?",
+                options: ["dich", "euch", "ihr"],
+                answer: "euch",
+                explanation: "A többes számú 'ihr' részes esete az 'euch'."
+            },
+            {
+                question: "Der ... schmeckt ... Kind sehr.",
+                options: ["Hamburger / dem", "Hamburger / das", "Hamburgen / den"],
+                answer: "Hamburger / dem",
+                explanation: "A 'schmecken' ige részes esetet vonz (dem Kind)."
+            },
+            {
+                question: "Zeig ... Reporterin das ... .",
+                options: ["die / Portemonnaie", "der / Portemonnaie", "der / Portemonnaien"],
+                answer: "der / Portemonnaie",
+                explanation: "Mutasd meg a riporternőnek (Dativ: der Reporterin) a pénztárcát (Akkusativ: das Portemonnaie)."
+            },
+            {
+                question: "Der Opa erklärt ... Enkel das ... .",
+                options: ["den / Moped", "dem / Moped", "der / Moped"],
+                answer: "dem / Moped",
+                explanation: "A nagypapa elmagyarázza az unokának (dem Enkel) a kismotort (das Moped)."
+            },
+            {
+                question: "Geben Sie ... Mann die ... zurück.",
+                options: ["dem / Tasche", "den / Tasche", "der / Tasche"],
+                answer: "dem / Tasche",
+                explanation: "Adja vissza a férfinak (dem Mann) a táskát (die Tasche)."
+            },
+            {
+                question: "Mama, ich möchte aber ... Spielzeug haben.",
+                options: ["diese", "dieser", "dieses"],
+                answer: "dieses",
+                explanation: "A 'das Spielzeug' tárgyesete semleges nemben: 'dieses'."
+            },
+            {
+                question: "Warum schaust du ... Touristen zu?",
+                options: ["diese", "diesen", "dieser"],
+                answer: "diesen",
+                explanation: "A 'zuschauen' ige részes esetet vonz. A 'die Touristen' többes számú részes esete: 'diesen'."
+            },
+            {
+                question: "... Bank ist besser. Wollen wir hier sitzen?",
+                options: ["Diese", "Dieser", "Dieses"],
+                answer: "Diese",
+                explanation: "A 'die Bank' alanyesete nőnemben: 'Diese'."
+            },
+            {
+                question: "Ich möchte mal ... Turm fotografieren.",
+                options: ["dieses", "diesen", "dieser"],
+                answer: "diesen",
+                explanation: "A 'der Turm' tárgyesete hímnemben: 'diesen'."
+            },
+            {
+                question: "Der Junge hatte einen Unfall. Es ... ihm nicht gut.",
+                options: ["geht", "springt", "läuft"],
+                answer: "geht",
+                explanation: "Az 'Es geht ihm nicht gut' jelentése: nincs jól / nem érzi jól magát."
+            },
+            {
+                question: "Er hat sich ... .",
+                options: ["gewählt", "verletzt", "gespielt"],
+                answer: "verletzt",
+                explanation: "Baleset esetén a 'sich verletzen' (megsérülni) a megfelelő kifejezés."
+            },
+            {
+                question: "Sein Bein tut weh und er ... .",
+                options: ["weint", "joggt", "lacht"],
+                answer: "weint",
+                explanation: "Ha fáj valamije, valószínűleg sír (weint)."
+            },
+            {
+                question: "Sein Freund ... ihn aber.",
+                options: ["füttert", "tröstet", "stört"],
+                answer: "tröstet",
+                explanation: "A barátja megvigasztalja (tröstet) őt."
+            }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let currentIndex = 0;
+        let score = 0;
+        let xp = 0;
+        let isAnswered = false;
+
+        // --- DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const xpDisplay = document.getElementById('xp-display');
+        const currentIndexDisplay = document.getElementById('current-index');
+        const totalQuestionsDisplay = document.getElementById('total-questions');
+        const progressFill = document.getElementById('progress-fill');
+
+        // --- LOGIC ---
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            totalQuestionsDisplay.innerText = quizData.length;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            const currentQuestion = quizData[currentIndex];
+            
+            // Update UI
+            currentIndexDisplay.innerText = currentIndex + 1;
+            progressFill.style.width = `${(currentIndex / quizData.length) * 100}%`;
+            questionText.innerText = currentQuestion.question;
+            feedbackArea.classList.add('hidden');
+            
+            // Clear and fill options
+            optionsGrid.innerHTML = '';
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'option-btn w-full bg-white/10 border-2 border-white/20 text-left p-5 rounded-2xl text-lg font-medium hover:bg-white/20 transition-all';
+                button.innerText = option;
+                button.onclick = () => selectOption(button, option);
+                optionsGrid.appendChild(button);
+            });
+        }
+
+        function selectOption(button, selectedValue) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const currentQuestion = quizData[currentIndex];
+            const isCorrect = selectedValue === currentQuestion.answer;
+            
+            // Disable all buttons
+            const buttons = optionsGrid.querySelectorAll('button');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.innerText === currentQuestion.answer) {
+                    btn.classList.add('correct');
+                } else if (btn === button && !isCorrect) {
+                    btn.classList.add('incorrect');
+                }
+            });
+
+            // Handle Scoring
+            if (isCorrect) {
+                score++;
+                xp += 100;
+                xpDisplay.innerText = xp;
+                feedbackMessage.innerHTML = `<i class="fas fa-check-circle mr-2"></i> <strong>Helyes!</strong> +100 XP<br><span class="text-sm opacity-90 font-normal">${currentQuestion.explanation}</span>`;
+                feedbackMessage.className = 'rounded-2xl p-4 mb-6 text-center font-medium bg-emerald-500/30 border border-emerald-500/50';
+            } else {
+                feedbackMessage.innerHTML = `<i class="fas fa-times-circle mr-2"></i> <strong>Helytelen!</strong><br><span class="text-sm opacity-90 font-normal">${currentQuestion.explanation}</span>`;
+                feedbackMessage.className = 'rounded-2xl p-4 mb-6 text-center font-medium bg-red-500/30 border border-red-500/50';
+            }
+
+            feedbackArea.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-xp').innerText = xp;
+            document.getElementById('final-score').innerText = `${score} / ${quizData.length}`;
+            
+            // Trigger confetti
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#ffffff', '#facc15', '#a78bfa']
+            });
+        }
+    </script>
+</body>
+</html>
